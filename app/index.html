@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191a18">
+  <meta name="description" content="Black Friday prices checked against real evidence. Find honest deals and spot inflated price anchors.">
+  <title>TrueTag — Every price checked. Every discount audited.</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-lockup" href="#/" aria-label="TrueTag home">
+        <span class="brand-mark" aria-hidden="true">T<span>.</span></span>
+        <span class="brand-name">TrueTag</span>
+      </a>
+      <p class="tagline">Every price checked.<br class="tagline-break"> Every discount audited.</p>
+      <span class="season-mark"><span class="live-dot"></span> BLACK FRIDAY · 2026</span>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro-row" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow">Less hype. More receipts.</p>
+        <h1 id="page-title">Deals worth <em>a closer look.</em></h1>
+        <p>Every price has a source. Every discount has a verdict. Start with the evidence.</p>
+      </div>
+      <div class="stats-strip" aria-label="Deal finder statistics">
+        <div class="stat"><strong id="stat-deals">—</strong><span>deals checked</span></div>
+        <div class="stat"><strong id="stat-stores">—</strong><span>trusted stores</span></div>
+        <div class="stat"><strong id="stat-records">—</strong><span>record lows</span></div>
+        <div class="stat"><strong id="stat-average">—</strong><span>average off</span></div>
+      </div>
+    </section>
+
+    <section id="list-view" aria-label="Browse checked deals">
+      <form class="filter-bar" id="filters" role="search">
+        <label class="search-wrap"><span class="sr-only">Search deals</span><span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Search products…" autocomplete="off">
+        </label>
+        <label><span class="sr-only">Category</span><select id="category"><option value="">All categories</option></select></label>
+        <label><span class="sr-only">Store</span><select id="store"><option value="">All stores</option></select></label>
+        <label><span class="sr-only">Verdict</span><select id="verdict"><option value="">All verdicts</option><option>Record low</option><option>Strong deal</option><option>Fair price</option><option>Inflated anchor</option></select></label>
+        <label><span class="sr-only">Minimum discount</span><select id="minimum"><option value="0">Any discount</option><option value="20">20%+</option><option value="40">40%+</option><option value="50">50%+</option><option value="60">60%+</option></select></label>
+        <label class="sort-wrap"><span class="sort-caption">Sort</span><select id="sort" aria-label="Sort deals"><option value="discount">Biggest discount</option><option value="saving">Biggest saving</option><option value="price">Lowest price</option><option value="verdict">Best verdict</option></select></label>
+      </form>
+
+      <div class="results-toolbar">
+        <p class="results-summary" id="results-summary" aria-live="polite"></p>
+        <p class="sort-note"><span class="sort-spark" aria-hidden="true">✳</span> Prices verified 27 Nov 2026</p>
+      </div>
+      <div class="deal-grid" id="deal-grid"></div>
+      <div id="empty-results"></div>
+    </section>
+
+    <section id="detail-view" class="detail-view" aria-live="polite" hidden></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-story">
+        <span class="footer-brand">TrueTag<span>.</span></span>
+        <p>We checked each price on Friday 27 November 2026 at the store or source named on its deal. Prices move during Black Friday week, so the store page is the final word.</p>
+      </div>
+      <div class="legend" aria-label="Verdict guide">
+        <h2>Our verdicts</h2>
+        <ul>
+          <li><span class="legend-dot record-dot"></span><span><strong>Record low</strong> — lowest tracked price</span></li>
+          <li><span class="legend-dot strong-dot"></span><span><strong>Strong deal</strong> — real, worthwhile saving</span></li>
+          <li><span class="legend-dot fair-dot"></span><span><strong>Fair price</strong> — reasonable, not exceptional</span></li>
+          <li><span class="legend-dot inflated-dot"></span><span><strong>Inflated anchor</strong> — advertised saving misleads</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>Independent price checks, made for shoppers.</span><span>Updated 27 November 2026</span></div>
+  </footer>
+</body>
+</html>
