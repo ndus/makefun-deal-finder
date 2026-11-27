@@ -1,74 +1,64 @@
-import { VERDICT_INFO } from './data.js';
+import { CHECKED_LABEL, VERDICT_INFO } from './data.js';
 
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]));
 
-export function verdictChip(verdict) {
-  const safe = escapeHTML(verdict);
-  const tones = {
-    'Record low': 'record',
-    'Strong deal': 'strong',
-    'Fair price': 'fair',
-    'Inflated anchor': 'inflated',
-  };
-  return '<span class="verdict-chip verdict-' + (tones[verdict] ?? 'fair') + '">' + safe + '</span>';
+const variants = {
+  'Record low': 'record',
+  'Strong deal': 'strong',
+  'Fair price': 'fair',
+  'Inflated anchor': 'inflated',
+};
+
+function verdictChip(verdict) {
+  const variant = variants[verdict] || 'fair';
+  return `<span class="verdict-chip verdict-${variant}"><span class="chip-dot" aria-hidden="true"></span>${escapeHTML(verdict)}</span>`;
 }
 
 export function dealCard(deal, { discount, money }) {
-  const safeName = escapeHTML(deal.name);
-  return [
-    '<article class="deal-card' + (deal.verdict === 'Inflated anchor' ? ' deal-card-warning' : '') + '">',
-    '<div class="card-topline"><span class="deal-category">' + escapeHTML(deal.category) + '</span>',
-    '<span class="discount-badge">-' + discount + '%</span></div>',
-    '<h2><a class="card-title" href="#/deal/' + encodeURIComponent(deal.slug) + '">' + safeName + '</a></h2>',
-    '<p class="store-name">' + escapeHTML(deal.store) + '</p>',
-    deal.verdict === 'Inflated anchor'
-      ? '<p class="anchor-warning">⚠ Reference price is inflated</p>'
-      : '',
-    '<div class="price-row"><strong class="sale-price">' + money(deal.sale) + '</strong>',
-    '<span class="usual-price">' + money(deal.usual) + '</span></div>',
-    '<div class="card-footer">' + verdictChip(deal.verdict) + '<span class="checked-label">Checked 27 Nov 2026</span></div>',
-    '</article>',
-  ].join('');
-}
-
-export function resultsSummary(count, total, hasFilters) {
-  const deals = count + ' ' + (count === 1 ? 'deal' : 'deals');
-  return '<span><strong>' + deals + '</strong> ' + (hasFilters
-    ? 'found <span class="summary-muted">from ' + total + ' checked</span>'
-    : 'checked and ready to browse') + '</span>';
+  const off = escapeHTML(discount(deal));
+  return `<article class="deal-card${deal.verdict === 'Inflated anchor' ? ' warning-card' : ''}">
+    <a class="card-link" href="#/deal/${escapeHTML(encodeURIComponent(deal.slug))}">
+      <div class="card-top"><span class="category-label">${escapeHTML(deal.category)}</span><span class="discount-badge">-${off}%</span></div>
+      <h2 class="product-name">${escapeHTML(deal.name)}</h2>
+      <p class="store-name">${escapeHTML(deal.store)}</p>
+      <div class="card-prices"><strong class="sale-price">${escapeHTML(money(deal.sale))}</strong><s class="usual-price">${escapeHTML(money(deal.usual))}</s></div>
+      <div class="card-bottom">${verdictChip(deal.verdict)}<span class="card-arrow" aria-hidden="true">↗</span></div>
+      <p class="checked-label">Checked ${escapeHTML(CHECKED_LABEL)}</p>
+    </a>
+  </article>`;
 }
 
 export function dealDetail(deal, { discount, saving, money }) {
-  return [
-    '<article class="detail-panel' + (deal.verdict === 'Inflated anchor' ? ' detail-warning' : '') + '">',
-    '<a class="back-link" href="#/">← <span>Back to all deals</span></a>',
-    '<div class="detail-kicker">' + escapeHTML(deal.store) + ' <span aria-hidden="true">·</span> ' + escapeHTML(deal.category) + '</div>',
-    '<h1>' + escapeHTML(deal.name) + '</h1>',
-    '<div class="detail-prices" aria-label="Sale and usual prices">',
-    '<div><span class="price-caption">Black Friday price</span><strong class="detail-sale">' + money(deal.sale) + '</strong></div>',
-    '<div><span class="price-caption">Usual price</span><span class="detail-usual">' + money(deal.usual) + '</span></div>',
-    '<span class="discount-badge detail-discount">-' + discount + '%</span></div>',
-    '<p class="saving-line">You save <strong>' + money(saving) + '</strong> (' + discount + '%)</p>',
-    '<section class="verdict-explanation">' + verdictChip(deal.verdict),
-    deal.verdict === 'Inflated anchor'
-      ? '<p class="anchor-warning anchor-warning-detail">Advertised savings use an inflated reference price.</p>'
-      : '',
-    '<h2>' + escapeHTML(deal.verdict) + '</h2><p>' + escapeHTML(VERDICT_INFO[deal.verdict]) + '</p></section>',
-    '<section class="evidence-block"><h2>What we found</h2><p>' + escapeHTML(deal.note) + '</p>',
-    '<p class="source-line"><strong>Price read from:</strong> ' + escapeHTML(deal.source) + '</p>',
-    '<p class="checked-detail"><strong>Checked:</strong> Friday 27 November 2026</p></section>',
-    '<a class="store-button" href="' + escapeHTML(deal.url) + '" target="_blank" rel="noopener">See price at ' + escapeHTML(deal.store) + ' <span aria-hidden="true">↗</span></a>',
-    '</article>',
-  ].join('');
+  const off = escapeHTML(discount(deal));
+  return `<a class="back-link" href="#/">← Back to all deals</a>
+    <div class="detail-panel${deal.verdict === 'Inflated anchor' ? ' warning-card' : ''}">
+      <div class="detail-product">
+        <p class="eyebrow">${escapeHTML(deal.store)} · ${escapeHTML(deal.category)}</p>
+        <h1 class="detail-title">${escapeHTML(deal.name)}</h1>
+        <div class="detail-prices"><strong class="sale-price">${escapeHTML(money(deal.sale))}</strong><s class="usual-price">${escapeHTML(money(deal.usual))}</s><span class="discount-badge">-${off}%</span></div>
+        <p class="saving-line">You save ${escapeHTML(money(saving(deal)))} (${off}%)</p>
+        <a class="store-button" href="${escapeHTML(deal.url)}" target="_blank" rel="noopener">Shop at ${escapeHTML(deal.store)} <span aria-hidden="true">↗</span></a>
+        <p class="store-disclaimer">Check the current price and availability at the store.</p>
+      </div>
+      <div class="detail-evidence">
+        ${verdictChip(deal.verdict)}
+        <p class="verdict-explanation">${escapeHTML(VERDICT_INFO[deal.verdict] || '')}</p>
+        <h2>What we found</h2>
+        <p class="evidence-note">${escapeHTML(deal.note)}</p>
+        <p class="source-line">Price read from: ${escapeHTML(deal.source)}</p>
+        <p class="detail-checked">Checked: Friday 27 November 2026</p>
+      </div>
+    </div>`;
+}
+
+export function resultsSummary(shown, total, filtered) {
+  return filtered
+    ? `<strong>${escapeHTML(shown)}</strong> of ${escapeHTML(total)} checked deals match your filters`
+    : `<strong>${escapeHTML(shown)}</strong> checked deals <span class="summary-separator">/</span> All prices, all the evidence`;
 }
 
 export function emptyResults() {
-  return [
-    '<section class="empty-state"><span class="empty-mark" aria-hidden="true">⌕</span>',
-    '<h2>No deals match those filters</h2>',
-    '<p>Try a different search or clear a filter to see all checked deals.</p>',
-    '<button class="clear-filters" type="button" data-clear-filters>Clear filters</button></section>',
-  ].join('');
+  return `<div class="empty-state"><span class="empty-symbol" aria-hidden="true">⌕</span><h2>No deals match just yet.</h2><p>Try a different search or clear your filters to explore every checked price.</p><button class="clear-button" type="button" data-clear-filters>Clear filters</button></div>`;
 }

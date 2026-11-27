@@ -1,132 +1,89 @@
 import { DEALS } from './data.js';
-import { dealCard, dealDetail, emptyResults, resultsSummary } from './views.js';
+import { dealCard, dealDetail, resultsSummary, emptyResults } from './views.js';
 
 const byId = (id) => document.getElementById(id);
-const controls = {
-  search: byId('search'),
-  category: byId('category'),
-  store: byId('store'),
-  verdict: byId('verdict'),
-  minimum: byId('minimum'),
-  sort: byId('sort'),
-};
-const state = { search: '', category: '', store: '', verdict: '', minimum: 0, sort: 'discount' };
-const verdictRank = { 'Record low': 0, 'Strong deal': 1, 'Fair price': 2, 'Inflated anchor': 3 };
+const controls = Object.fromEntries(
+  ['search', 'category', 'store', 'verdict', 'minimum', 'sort'].map((id) => [id, byId(id)]),
+);
+const state = {};
+const ranks = { 'Record low': 0, 'Strong deal': 1, 'Fair price': 2, 'Inflated anchor': 3 };
+const saving = (deal) => deal.usual - deal.sale;
+const discount = (deal) => deal.usual > 0 ? Math.round(saving(deal) / deal.usual * 100) : 0;
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const money = (value) => currency.format(value);
+const helpers = { discount, saving, money };
+const homeTitle = 'TrueTag — Every price checked. Every discount audited.';
 
-const discountOf = (deal) => Math.round((1 - deal.sale / deal.usual) * 100);
-const savingOf = (deal) => Math.round((deal.usual - deal.sale) * 100) / 100;
-const money = (amount) => new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  maximumFractionDigits: 2,
-}).format(amount);
-
-function populateSelect(select, values) {
+for (const key of ['category', 'store']) {
+  const values = [...new Set(DEALS.map((deal) => deal[key]))].sort((a, b) => a.localeCompare(b));
   for (const value of values) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = value;
-    select.append(option);
+    controls[key].add(new Option(value, value));
   }
 }
 
-const categories = [...new Set(DEALS.map(({ category }) => category))].sort((a, b) => a.localeCompare(b));
-const stores = [...new Set(DEALS.map(({ store }) => store))].sort((a, b) => a.localeCompare(b));
-populateSelect(controls.category, categories);
-populateSelect(controls.store, stores);
+byId('stat-deals').textContent = DEALS.length;
+byId('stat-stores').textContent = new Set(DEALS.map((deal) => deal.store)).size;
+byId('stat-records').textContent = DEALS.filter((deal) => deal.verdict === 'Record low').length;
+byId('stat-average').textContent = `${DEALS.length ? Math.round(DEALS.reduce((sum, deal) => sum + discount(deal), 0) / DEALS.length) : 0}%`;
 
-byId('stat-deals').textContent = String(DEALS.length);
-byId('stat-stores').textContent = String(stores.length);
-byId('stat-records').textContent = String(DEALS.filter(({ verdict }) => verdict === 'Record low').length);
-byId('stat-average').textContent = String(Math.round(DEALS.reduce((total, deal) => total + discountOf(deal), 0) / DEALS.length)) + '%';
-
-function filteredDeals() {
-  const query = state.search.trim().toLocaleLowerCase();
-  const matching = DEALS.filter((deal) => {
-    const textMatch = !query || [deal.name, deal.store, deal.category, deal.note]
-      .some((part) => part.toLocaleLowerCase().includes(query));
-    return textMatch
-      && (!state.category || deal.category === state.category)
-      && (!state.store || deal.store === state.store)
-      && (!state.verdict || deal.verdict === state.verdict)
-      && discountOf(deal) >= state.minimum;
-  });
-  const sorters = {
-    discount: (a, b) => discountOf(b) - discountOf(a) || savingOf(b) - savingOf(a),
-    saving: (a, b) => savingOf(b) - savingOf(a) || discountOf(b) - discountOf(a),
-    price: (a, b) => a.sale - b.sale || discountOf(b) - discountOf(a),
-    verdict: (a, b) => verdictRank[a.verdict] - verdictRank[b.verdict] || discountOf(b) - discountOf(a),
-  };
-  return matching.sort(sorters[state.sort]);
-}
-
-function hasActiveFilters() {
-  return Boolean(state.search || state.category || state.store || state.verdict || state.minimum);
+function readState() {
+  for (const [key, control] of Object.entries(controls)) state[key] = control.value;
 }
 
 function renderList() {
-  const deals = filteredDeals();
-  byId('results-summary').innerHTML = resultsSummary(deals.length, DEALS.length, hasActiveFilters());
-  byId('deal-grid').innerHTML = deals.map((deal) => dealCard(deal, {
-    discount: discountOf(deal),
-    money,
-  })).join('');
-  byId('empty-results').innerHTML = deals.length ? '' : emptyResults();
+  readState();
+  const query = state.search.trim().toLocaleLowerCase();
+  const matches = DEALS.filter((deal) => {
+    const searchable = [deal.name, deal.store, deal.category, deal.note].join(' ').toLocaleLowerCase();
+    return (!query || searchable.includes(query))
+      && (!state.category || deal.category === state.category)
+      && (!state.store || deal.store === state.store)
+      && (!state.verdict || deal.verdict === state.verdict)
+      && discount(deal) >= Number(state.minimum);
+  });
+  const compare = {
+    discount: (a, b) => discount(b) - discount(a),
+    saving: (a, b) => saving(b) - saving(a),
+    price: (a, b) => a.sale - b.sale,
+    verdict: (a, b) => ranks[a.verdict] - ranks[b.verdict] || discount(b) - discount(a),
+  };
+  matches.sort(compare[state.sort] || compare.discount);
+  const filtered = Boolean(query || state.category || state.store || state.verdict || Number(state.minimum));
+  byId('results-summary').innerHTML = resultsSummary(matches.length, DEALS.length, filtered);
+  byId('deal-grid').innerHTML = matches.map((deal) => dealCard(deal, helpers)).join('');
+  byId('empty-results').innerHTML = matches.length ? '' : emptyResults();
 }
 
-function renderRoute() {
-  const route = location.hash || '#/';
-  const match = route.match(/^#\/deal\/([^/]+)$/);
-  let deal = null;
+function route() {
+  const match = /^#\/deal\/([^/]+)$/.exec(window.location.hash);
+  let slug = '';
   if (match) {
-    try {
-      deal = DEALS.find((item) => item.slug === decodeURIComponent(match[1])) ?? null;
-    } catch {
-      deal = null;
-    }
+    try { slug = decodeURIComponent(match[1]); } catch { slug = ''; }
   }
-  const isDetail = Boolean(match && deal);
-  byId('list-view').hidden = isDetail;
-  byId('detail-view').hidden = !isDetail;
-  if (isDetail) {
-    byId('detail-view').innerHTML = dealDetail(deal, {
-      discount: discountOf(deal),
-      saving: savingOf(deal),
-      money,
-    });
-    window.scrollTo({ top: 0, behavior: 'auto' });
+  const deal = DEALS.find((item) => item.slug === slug);
+  byId('list-view').hidden = Boolean(deal);
+  byId('detail-view').hidden = !deal;
+  document.querySelector('.intro-row').hidden = Boolean(deal);
+  if (deal) {
+    byId('detail-view').innerHTML = dealDetail(deal, helpers);
+    document.title = `${deal.name} — ${money(deal.sale)} | TrueTag`;
   } else {
-    if (match && !deal) location.hash = '#/';
+    byId('detail-view').innerHTML = '';
+    document.title = homeTitle;
     renderList();
   }
-  document.title = isDetail
-    ? deal.name + ' — TrueTag'
-    : 'TrueTag — Every price checked. Every discount audited.';
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }
 
-function syncStateFromControls() {
-  state.search = controls.search.value;
-  state.category = controls.category.value;
-  state.store = controls.store.value;
-  state.verdict = controls.verdict.value;
-  state.minimum = Number(controls.minimum.value);
-  state.sort = controls.sort.value;
-  renderList();
+for (const control of Object.values(controls)) {
+  control.addEventListener('input', renderList);
 }
-
-for (const input of Object.values(controls)) input.addEventListener('input', syncStateFromControls);
 byId('filters').addEventListener('submit', (event) => event.preventDefault());
 byId('empty-results').addEventListener('click', (event) => {
   if (!event.target.closest('[data-clear-filters]')) return;
-  controls.search.value = '';
-  controls.category.value = '';
-  controls.store.value = '';
-  controls.verdict.value = '';
-  controls.minimum.value = '0';
-  syncStateFromControls();
+  byId('filters').reset();
+  renderList();
+  controls.search.focus();
 });
-window.addEventListener('hashchange', renderRoute);
-
-if (!location.hash) location.hash = '#/';
-else renderRoute();
+window.addEventListener('hashchange', route);
+route();
